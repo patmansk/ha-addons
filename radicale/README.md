@@ -2,7 +2,7 @@
 
 Radicale is a small but powerful CalDAV (calendars, to-do lists) and CardDAV (contacts) server.
 
-This add-on provides a pre-configured Radicale 3.9.2 instance for Home Assistant OS.
+This add-on provides a pre-configured Radicale 3.9.3 instance (official Radicale image) for Home Assistant OS.
 
 ## Features
 
@@ -10,8 +10,8 @@ This add-on provides a pre-configured Radicale 3.9.2 instance for Home Assistant
 - htpasswd authentication
 - Persistent storage via shared folder
 - Configurable via add-on options
-- Birthday calendar conversion (Radicale 3.8.0+)
-- Lightweight (Alpine-based, ~41MB image)
+- Birthday calendar conversion (per share)
+- Based on the official Radicale image (Alpine)
 
 The web interface is available at `http://[HOST]:[PORT:5232]`.
 

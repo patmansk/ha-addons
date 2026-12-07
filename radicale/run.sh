@@ -18,19 +18,16 @@ fi
 auth_type="$(jq --raw-output '.auth_type // "none"' "${CONFIG_PATH}")"
 storage_folder="$(jq --raw-output '.storage_folder // "/data/collections"' "${CONFIG_PATH}")"
 log_level="$(jq --raw-output '.log_level // "info"' "${CONFIG_PATH}")"
-sharing_enabled="$(jq --raw-output '.sharing // true' "${CONFIG_PATH}")"
-# Radicale 3.9.0 natively supports conversion_bday within the [sharing] section
-bday_summary_template="$(jq --raw-output '.conversion_bday_summary_template // "[{n:f} {n:g}|{fn}|{nickname}] ({year}) (BDAY)"' "${CONFIG_PATH}")"
-bday_description_template="$(jq --raw-output '.conversion_bday_description_template // "BDAY={year}-{month}-{day}"' "${CONFIG_PATH}")"
-bday_alarm_trigger_template="$(jq --raw-output '.conversion_bday_alarm_trigger_template // ""' "${CONFIG_PATH}")"
-bday_categories="$(jq --raw-output '.conversion_bday_categories // "Birthday"' "${CONFIG_PATH}")"
-bday_age_max="$(jq --raw-output '.conversion_bday_age_max // 0' "${CONFIG_PATH}")"
+# Optional global default for birthday event titles. Everything else
+# (description, alarm, categories, age_max) is set per share (Actions.config)
+# or falls back to the Radicale defaults.
+bday_summary_template="$(jq --raw-output '(.bday_summary_template // "") | gsub("[\r\n]+"; " ")' "${CONFIG_PATH}")"
 
 log "Starting Radicale add-on..."
 log "  Auth type    : ${auth_type}"
 log "  Storage      : ${storage_folder}"
 log "  Log level    : ${log_level}"
-log "  Sharing      : ${sharing_enabled} (using CSV backend)"
+log "  Sharing      : enabled (CSV backend)"
 
 mkdir -p "${storage_folder}"
 mkdir -p "${RADICALE_DATA}/collection-db"
@@ -65,18 +62,9 @@ chown -R radicale:radicale "${RADICALE_DATA}/collection-db" 2>/dev/null || true
     echo 'collection_by_map = true'
     echo 'permit_create_map = true'
     echo "database_path = ${RADICALE_DATA}/collection-db/sharing.csv"
-    # Escape newlines and special chars for INI format (Radicale expects single line)
-    # The templates from config might contain newlines which break INI. We replace them.
-    bday_summary_safe=$(echo "${bday_summary_template}" | sed ':a;N;$!ba;s/\n/\\n/g')
-    bday_desc_safe=$(echo "${bday_description_template}" | sed ':a;N;$!ba;s/\n/\\n/g')
-    bday_alarm_safe=$(echo "${bday_alarm_trigger_template}" | sed ':a;N;$!ba;s/\n/\\n/g')
-    bday_cats_safe=$(echo "${bday_categories}" | sed ':a;N;$!ba;s/\n/\\n/g')
-
-    echo "conversion_bday_summary_template = ${bday_summary_safe}"
-    echo "conversion_bday_description_template = ${bday_desc_safe}"
-    echo "conversion_bday_alarm_trigger_template = ${bday_alarm_safe}"
-    echo "conversion_bday_categories = ${bday_cats_safe}"
-    echo "conversion_bday_age_max = ${bday_age_max}"
+    if [ -n "${bday_summary_template}" ]; then
+        echo "conversion_bday_summary_template = ${bday_summary_template}"
+    fi
     echo ''
     echo '[web]'
     echo 'type = internal'
@@ -89,4 +77,4 @@ chown radicale:radicale "${RADICALE_CONFIG}" 2>/dev/null || true
 
 log "Starting Radicale..."
 # Drop to non-root user for the actual service
-exec su -s /bin/sh radicale -c "exec /venv/bin/radicale --config ${RADICALE_CONFIG}"
+exec su -s /bin/sh radicale -c "exec /app/bin/python /app/bin/radicale --config ${RADICALE_CONFIG}"
