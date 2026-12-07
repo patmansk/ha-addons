@@ -1,28 +1,18 @@
-FROM alpine:3.19
+# Radicale version = tag of the official image (ghcr.io/kozea/radicale).
+# Independent from the add-on version in config.yaml.
+ARG RADICALE_VERSION=3.9.3
+FROM ghcr.io/kozea/radicale:${RADICALE_VERSION}
 
-# Install dependencies
-RUN apk add --no-cache python3 py3-pip openssl jq
+# The official image runs as user "radicale" (uid 1000). run.sh needs root to
+# read /data/options.json and fix permissions, then drops back to "radicale".
+USER root
+RUN apk add --no-cache jq
 
-# Create non-root user
-RUN addgroup -g 2999 -S radicale && \
-    adduser -u 2999 -S -D -G radicale -h /data -s /sbin/nologin radicale
-
-# Install Radicale 3.8.0 (stable version with csv sharing support)
-# We hardcode 3.8.0 to avoid build-arg/cache issues.
-RUN python3 -m venv /venv && \
-    /venv/bin/pip install --no-cache-dir "radicale==3.9.2"
-
-# Prepare data directory
-RUN mkdir -p /data/collections && \
-    chown -R radicale:radicale /data
-
-# Copy and make run script executable
 COPY run.sh /run.sh
 RUN chmod 755 /run.sh
 
 EXPOSE 5232
-VOLUME /data
 
-# Run as root initially to fix permissions, then drop to radicale user
-# via the run.sh script (using su)
+# Replace the upstream CMD (--hosts ...); run.sh sets everything in its own config.
+CMD []
 ENTRYPOINT ["/run.sh"]

@@ -3,45 +3,35 @@
 ## Overview
 
 Radicale is a small but powerful CalDAV (calendars, to-do lists) and CardDAV (contacts) server.
-This add-on runs Radicale 3.9.2 inside a Docker container managed by the Home Assistant Supervisor.
+This add-on runs Radicale 3.9.3 (official `ghcr.io/kozea/radicale` image) inside a Docker container managed by the Home Assistant Supervisor.
 
 ## Configuration
 
-All configuration is done through the add-on options panel. The options map directly to
-Radicale configuration sections and keys via the `RADICALE_CONFIG_<SECTION>_<KEY>` format.
-
-### Authentication
-
-| Option | Description | Example |
-|--------|-------------|---------|
-| `RADICALE_CONFIG_AUTH_TYPE` | Auth method: `none`, `htpasswd`, `remote_user`, etc. | `htpasswd` |
-| `RADICALE_CONFIG_AUTH_HTPASSWD_FILENAME` | Path to htpasswd file (must be in shared folder) | `/data/users` |
-| `RADICALE_CONFIG_AUTH_HTPASSWD_ENCRYPTION` | Hash type: `bcrypt` or `apr_md5_crypt` | `bcrypt` |
-
-**To set up htpasswd authentication:**
-1. Stop the add-on
-2. Create an htpasswd file in your shared folder:
-   ```bash
-   htpasswd -Bbn username password > /path/to/shared/users
-   ```
-   (or use any tool that generates htpasswd-compatible files)
-3. Set `RADICALE_CONFIG_AUTH_TYPE` to `htpasswd`
-4. Set `RADICALE_CONFIG_AUTH_HTPASSWD_FILENAME` to the path above
-5. Start the add-on
-
-### Storage
-
-| Option | Description |
-|--------|-------------|
-| `RADICALE_CONFIG_STORAGE_FILESYSTEM_FOLDER` | Directory for calendar/contact data (default: `/data/collections`) |
-
-The data is stored in the Home Assistant shared folder, so it survives updates and restarts.
-
-### Server
+The add-on is configured through the add-on options panel.
 
 | Option | Description | Default |
 |--------|-------------|---------|
-| `RADICALE_CONFIG_SERVER_HOSTS` | Bind address and port | `0.0.0.0:5232` |
+| `auth_type` | `none` or `htpasswd` | `none` |
+| `storage_folder` | Directory for calendar/contact data | `/data/collections` |
+| `log_level` | `debug`, `info`, `warning`, `error`, `critical` | `info` |
+| `sharing` | Only shown in the log; sharing (CSV backend) is always enabled | `default` |
+| `bday_summary_template` | Optional global default for birthday event titles (see below) | *(not set)* |
+
+### Authentication
+
+With `auth_type: htpasswd` the add-on reads users from `/data/users` (bcrypt).
+
+1. Stop the add-on
+2. Create an htpasswd file in the add-on data folder:
+   ```bash
+   htpasswd -Bbn username password > /path/to/data/users
+   ```
+3. Set `auth_type` to `htpasswd`
+4. Start the add-on
+
+### Storage
+
+Collections are stored in `storage_folder` (default `/data/collections`) and survive updates and restarts.
 
 ## Connecting Clients
 
@@ -66,32 +56,47 @@ http://<home-assistant-ip>:8123/api/addons/radicale/proxy/
 
 ## Birthday Calendar Conversion
 
-Radicale 3.9.2 supports automatic conversion of birthday events from personal calendars into a separate "birthdays" calendar. The following options control this behavior:
+Radicale can convert the birthdays of an address book into a calendar through a *share* with `Conversion=bday`.
+Create the share with the Sharing API (`/.sharing/v1/map/create`) or in the web UI (share dialog, Conversion = bday).
 
-| Option | Description | Default |
-|--------|-------------|---------|
-| `bday_summary_template` | Template for the event summary. Available placeholders: `{fn}`, `{n:f}`, `{n:g}`, `{n:a}`, `{nickname}`, `{age}`, `{year}`, `{month}`, `{day}` | `[{fn}\|{nickname}] [{age}\|] [({year})\|]` |
-| `bday_description_template` | Template for the event description. Available placeholders: `{fn}`, `{n:f}`, `{n:g}`, `{n:a}`, `{nickname}`, `{age}`, `{year}`, `{month}`, `{day}` | `BDAY={year}-{month}-{day}` |
-| `bday_alarm_trigger_template` | Alarm trigger(s) in ISO 8601 duration format, separated by `$` for multiple alarms. Each entry uses `<trigger>;<description>` format. Empty = no alarm | *(empty string)* |
-| `bday_categories` | Category name(s) to assign to converted events (plain string, not JSON) | `Birthday` |
-| `bday_age_max` | Maximum age to generate separate events for. | `99` |
+Only one add-on option exists: `bday_summary_template`, an optional global default for the event title. It is
+written to the `[sharing]` section only when set. All other values can be set per share and fall back to Radicale's defaults:
 
-### Available Placeholders
+| Setting (`Actions.config` key) | Radicale default |
+|--------------------------------|------------------|
+| `conversion_bday_summary_template` | add-on option `bday_summary_template`, otherwise Radicale's default |
+| `conversion_bday_description_template` | `BDAY={year}-{month}-{day}` |
+| `conversion_bday_alarm_trigger_template` | *(empty, no alarm)* |
+| `conversion_bday_categories` | `Birthday` (plain string) |
+| `conversion_bday_age_max` | `99` (maximum 199) |
 
-The templates support the following placeholders (verified against `radicale.item.VCF_TO_ICS_SUPPORTED_PLACEHOLDERS`):
+A value on the share takes precedence over the global default. In the web UI these values are in the "Config"
+section of the share dialog. Example API request:
+
+```json
+{"PathMapped": "/user/contacts/", "PathOrToken": "/user/birthdays/", "User": "user",
+ "Conversion": "bday",
+ "Actions": {"config": {"conversion_bday_summary_template": "{fn} turns {age}"}}}
+```
+
+An invalid template (for example an unknown placeholder) stops Radicale at startup with
+`Invalid configuration` in the add-on log.
+
+### Placeholders
+
+Verified against `radicale.item.VCF_TO_ICS_SUPPORTED_PLACEHOLDERS` (Radicale 3.9.3):
 
 | Placeholder | Meaning |
 |-------------|---------|
-| `{fn}` | Full name (as in the contact) |
-| `{n:f}` | First / given name |
-| `{n:g}` | Last / family name |
-| `{n:a}` | Additional name |
-| `{nickname}` | Nickname (if set in the contact) |
-| `{age}` | Age in years |
+| `{fn}` | Full name (FN) |
+| `{n:f}` | Family name (N) |
+| `{n:g}` | Given name (N) |
+| `{n:a}` | Additional names (N) |
+| `{nickname}` | Nickname |
+| `{age}` | Age in years (needs `age_max` > 0) |
 | `{year}` | Year of birth |
-| `{month}` | Month of birth (01–12) |
-| `{day}` | Day of birth (01–31) |
+| `{month}` | Month of birth |
+| `{day}` | Day of birth |
 
-> **Note:** There is **no** `{name}` placeholder. Use `{fn}` for the full name.
-
-
+There is **no** `{name}` placeholder. Fallback syntax: `[{a}|{b}|text]` uses the first part that can be resolved.
+Example: `[{n:f} {n:g}|{fn}|{nickname}] [{age} |][({year})|]` gives `Mutter 65 (1961)`.

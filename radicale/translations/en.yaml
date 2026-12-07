@@ -1,7 +1,16 @@
-config:
-  _.config:
-    RADICALE_CONFIG_AUTH_TYPE: "Authentication type (none, htpasswd, remote_user, etc.)"
-    RADICALE_CONFIG_AUTH_HTPASSWD_FILENAME: "Path to the htpasswd file"
-    RADICALE_CONFIG_AUTH_HTPASSWD_ENCRYPTION: "Hashing algorithm for htpasswd (bcrypt, apr_md5_crypt)"
-    RADICALE_CONFIG_STORAGE_FILESYSTEM_FOLDER: "Directory to store calendar/contact collections"
-    RADICALE_CONFIG_SERVER_HOSTS: "Server bind address and port"
+configuration:
+  auth_type:
+    name: Authentication type
+    description: "none or htpasswd (users are read from /data/users)"
+  storage_folder:
+    name: Storage folder
+    description: Directory for calendar/contact collections
+  log_level:
+    name: Log level
+    description: Radicale log level
+  sharing:
+    name: Sharing
+    description: Informational only; sharing (CSV backend) is always enabled
+  bday_summary_template:
+    name: Birthday summary template (global default)
+    description: "Optional default title for converted birthday events, e.g. [{n:f} {n:g}|{fn}|{nickname}] [{age} |][({year})|]. Can be overridden per share."
