@@ -14,7 +14,6 @@ The add-on is configured through the add-on options panel.
 | `auth_type` | `none` or `htpasswd` | `none` |
 | `storage_folder` | Directory for calendar/contact data | `/data/collections` |
 | `log_level` | `debug`, `info`, `warning`, `error`, `critical` | `info` |
-| `sharing` | Only shown in the log; sharing (CSV backend) is always enabled | `default` |
 | `bday_summary_template` | Optional global default for birthday event titles (see below) | *(not set)* |
 
 ### Authentication

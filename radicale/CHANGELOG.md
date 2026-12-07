@@ -4,6 +4,8 @@
 - Includes **Radicale 3.9.3** (pinned: official image `ghcr.io/kozea/radicale:3.9.3`)
 - Base image is now the official Radicale image instead of Alpine + pip/venv. The Radicale version is set via `ARG RADICALE_VERSION` in the `Dockerfile` and is independent of the add-on version.
 - Birthday options reduced to the optional `bday_summary_template` (global default). It is only written to the Radicale config when set. Description, alarm, categories and max age are now set per share (Sharing API `Actions.config` or the "Config" section of the share dialog in the web UI); without a value Radicale's own defaults apply (`age_max` 99).
+- Removed the unused add-on option `sharing` (it only affected a log line; sharing is always enabled).
+- Removed the stale `options.json` (not used by the add-on).
 - Removed the add-on options `bday_description_template`, `bday_alarm_trigger_template`, `bday_categories` and `bday_age_max`.
 - Fixed: `run.sh` read `conversion_bday_*` while the add-on options are named `bday_*`, so the bday options were never applied.
 - Fixed documentation: removed the non-existent `RADICALE_CONFIG_*` variables; `{n:f}` is the family name and `{n:g}` the given name.

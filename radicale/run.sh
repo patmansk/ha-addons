@@ -18,7 +18,6 @@ fi
 auth_type="$(jq --raw-output '.auth_type // "none"' "${CONFIG_PATH}")"
 storage_folder="$(jq --raw-output '.storage_folder // "/data/collections"' "${CONFIG_PATH}")"
 log_level="$(jq --raw-output '.log_level // "info"' "${CONFIG_PATH}")"
-sharing_enabled="$(jq --raw-output '.sharing // true' "${CONFIG_PATH}")"
 # Optional global default for birthday event titles. Everything else
 # (description, alarm, categories, age_max) is set per share (Actions.config)
 # or falls back to the Radicale defaults.
@@ -28,7 +27,7 @@ log "Starting Radicale add-on..."
 log "  Auth type    : ${auth_type}"
 log "  Storage      : ${storage_folder}"
 log "  Log level    : ${log_level}"
-log "  Sharing      : ${sharing_enabled} (using CSV backend)"
+log "  Sharing      : enabled (CSV backend)"
 
 mkdir -p "${storage_folder}"
 mkdir -p "${RADICALE_DATA}/collection-db"

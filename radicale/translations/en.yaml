@@ -8,9 +8,6 @@ configuration:
   log_level:
     name: Log level
     description: Radicale log level
-  sharing:
-    name: Sharing
-    description: Informational only; sharing (CSV backend) is always enabled
   bday_summary_template:
     name: Birthday summary template (global default)
     description: "Optional default title for converted birthday events, e.g. [{n:f} {n:g}|{fn}|{nickname}] [{age} |][({year})|]. Can be overridden per share."

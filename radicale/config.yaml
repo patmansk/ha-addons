@@ -28,10 +28,8 @@ options:
   auth_type: "none"
   storage_folder: "/data/collections"
   log_level: "info"
-  sharing: "default"
 schema:
   auth_type: "list(none|htpasswd)"
   storage_folder: str
   log_level: "list(debug|info|warning|error|critical)"
-  sharing: "list(none|default)"
   bday_summary_template: str?
