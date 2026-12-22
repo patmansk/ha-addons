@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.9.7
+- Includes Radicale 3.9.4
+  
 ## 3.9.6
 - Includes **Radicale 3.9.3** (pinned: official image `ghcr.io/kozea/radicale:3.9.3`)
 - Base image is now the official Radicale image instead of Alpine + pip/venv. The Radicale version is set via `ARG RADICALE_VERSION` in the `Dockerfile` and is independent of the add-on version.
